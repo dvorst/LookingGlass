@@ -801,7 +801,7 @@ static enum ConfigStatus configure(struct Inst * this)
       this->vboFormat  = GL_BGR;
       this->dataFormat = GL_UNSIGNED_BYTE;
 
-      /* The data that the host returns is comes from a 32-bit RBGA texture,
+      /* The data that the guest returns is comes from a 32-bit RBGA texture,
        * as OpenGL supports BGR directly we need to correct dimensions in order
        * to make this happen.
        */

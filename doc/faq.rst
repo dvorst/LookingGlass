@@ -65,16 +65,16 @@ built in to provide some conveniences, but you can disable it with the
    Without Spice, Looking Glass cannot send mouse/keyboard input to the guest
    and clipboard synchronization is disabled.
 
-.. _where_is_the_host_application_for_linux:
+.. _where_is_the_guest_application_for_linux:
 
-Where is the host application for Linux?
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Where is the guest application for Linux?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The "Windows host application" is actually the display server, which
+The "Windows guest application" is actually the display server, which
 runs in the guest VM. The only thing that needs to run in your Linux
 host OS is the ``looking-glass-client`` application.
 
-You can :ref:`build <host_linux_on_linux>` a version of the host for Linux as
+You can :ref:`build <linux_guest_on_linux_host>` a version of the guest for Linux as
 well.
 
 .. _gnome_wayland_decorations:
@@ -160,8 +160,8 @@ NvFBC is only supported on professional-grade GPUs, and will not function on
 consumer-grade cards like those from the GeForce series.
 
 If you have a supported card, you can enable NVFBC by adding the following
-to the host ini file, found at
-``%ProgramFiles%\Looking Glass (host)\looking-glass-host.ini``
+to the guest ini file, found at
+``%ProgramFiles%\Looking Glass (guest)\looking-glass-guest.ini``
 (create one if it doesn't exist):
 
 .. code:: INI
@@ -177,17 +177,17 @@ The screen stops updating when left idle for a time
 Windows is likely turning off the display to save power, you can prevent
 this by adjusting the ``Power Options`` in the control panel.
 
-.. _faq_host:
+.. _faq_guest:
 
-Host
-----
+Guest
+-----
 
 Where is the log?
 ~~~~~~~~~~~~~~~~~
 
-The log file for the host application is located at::
+The log file for the guest application is located at::
 
-   %ProgramData%\Looking Glass (host)\looking-glass-host.txt
+   %ProgramData%\Looking Glass (guest)\looking-glass-guest.txt
 
 You can also open the log file by right clicking on the Looking Glass
 system tray icon, then clicking *Open Log File*. This opens the log
@@ -195,9 +195,9 @@ file in Notepad.
 
 The log file for the looking glass service is located at::
 
-   %ProgramData%\Looking Glass (host)\looking-glass-host-service.txt
+   %ProgramData%\Looking Glass (guest)\looking-glass-guest-service.txt
 
-This is useful for troubleshooting errors related to the host
+This is useful for troubleshooting errors related to the guest
 application not starting.
 
 High priority capture using DXGI and Secure Desktop (UAC) capture support
@@ -205,7 +205,7 @@ High priority capture using DXGI and Secure Desktop (UAC) capture support
 
 By default Windows gives priority to the foreground application for any
 GPU work which causes issues with capture if the foreground application
-is consuming 100% of the available GPU resources. The looking glass host
+is consuming 100% of the available GPU resources. The looking glass guest
 application is able to increase the kernel GPU thread to realtime
 priority which fixes this, but in order to do so it must run as the
 ``SYSTEM`` user account. To do this, Looking Glass needs to run as a
@@ -215,21 +215,21 @@ Install the service manually:
 
 ::
 
-   looking-glass-host.exe InstallService
+   looking-glass-guest.exe InstallService
 
 To remove the service use the following command:
 
 ::
 
-   looking-glass-host.exe UninstallService
+   looking-glass-guest.exe UninstallService
 
-This will also enable the host application to capture the secure desktop
+This will also enable the guest application to capture the secure desktop
 which includes things like the lock screen and UAC prompts.
 
-.. _faq_host_admin_privs:
+.. _faq_guest_admin_privs:
 
-Why does the host require Administrator privileges?
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Why does the guest require Administrator privileges?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 This is intentional for several reasons.
 
@@ -244,8 +244,8 @@ This is intentional for several reasons.
 NvFBC (NVIDIA Frame Buffer Capture)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Why can't I compile NvFBC support into the host?
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Why can't I compile NvFBC support into the guest?
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 You must download and install the NVidia Capture SDK. Please note that
 by doing so you will be agreeing to NVIDIA's SDK License agreement.
@@ -266,9 +266,9 @@ implementation. When using VirtIO for a network device the VM is already using
 a highly optimized memory copy anyway so there is no need to make another one.
 
 If you insist on using IVSHMEM for Scream—despite its inferiority to the
-default network implementation—the Windows Host Application can be told
+default network implementation—the Windows Guest Application can be told
 what device to use. Edit the file
-``%ProgramFiles%\Looking Glass (host)\looking-glass-host.ini``,
+``%ProgramFiles%\Looking Glass (guest)\looking-glass-guest.ini``,
 (create one if it doesn't exist)
 then, you can add the ``os:shmDevice`` option like so:
 

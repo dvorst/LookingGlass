@@ -393,7 +393,7 @@ bool CIndirectDeviceContext::SetupLGMP(size_t alignSize)
     kvmfr.features =
       KVMFR_FEATURE_SETCURSORPOS |
       KVMFR_FEATURE_WINDOWSIZE;
-    strncpy_s(kvmfr.hostver, LG_VERSION_STR, sizeof(kvmfr.hostver) - 1);
+    strncpy_s(kvmfr.guestver, LG_VERSION_STR, sizeof(kvmfr.guestver) - 1);
     ss.write(reinterpret_cast<const char *>(&kvmfr), sizeof(kvmfr));
   }
 
@@ -459,60 +459,60 @@ bool CIndirectDeviceContext::SetupLGMP(size_t alignSize)
   LGMP_STATUS status;
   std::string udata = ss.str();
 
-  if ((status = lgmpHostInit(m_ivshmem.GetMem(), (uint32_t)m_ivshmem.GetSize(),
+  if ((status = lgmpGuestInit(m_ivshmem.GetMem(), (uint32_t)m_ivshmem.GetSize(),
     &m_lgmp, (uint32_t)udata.size(), (uint8_t*)&udata[0])) != LGMP_OK)
   {
-    DEBUG_ERROR("lgmpHostInit Failed: %s", lgmpStatusString(status));
+    DEBUG_ERROR("lgmpGuestInit Failed: %s", lgmpStatusString(status));
     return false;
   }
 
-  if ((status = lgmpHostQueueNew(m_lgmp, FRAME_QUEUE_CONFIG, &m_frameQueue)) != LGMP_OK)
+  if ((status = lgmpGuestQueueNew(m_lgmp, FRAME_QUEUE_CONFIG, &m_frameQueue)) != LGMP_OK)
   {
-    DEBUG_ERROR("lgmpHostQueueCreate Failed (Frame): %s", lgmpStatusString(status));
+    DEBUG_ERROR("lgmpGuestQueueCreate Failed (Frame): %s", lgmpStatusString(status));
     return false;
   }
 
-  if ((status = lgmpHostQueueNew(m_lgmp, POINTER_QUEUE_CONFIG, &m_pointerQueue)) != LGMP_OK)
+  if ((status = lgmpGuestQueueNew(m_lgmp, POINTER_QUEUE_CONFIG, &m_pointerQueue)) != LGMP_OK)
   {
-    DEBUG_ERROR("lgmpHostQueueCreate Failed (Pointer): %s", lgmpStatusString(status));
+    DEBUG_ERROR("lgmpGuestQueueCreate Failed (Pointer): %s", lgmpStatusString(status));
     return false;
   }
 
   for (int i = 0; i < LGMP_Q_POINTER_LEN; ++i)
   {
-    if ((status = lgmpHostMemAlloc(m_lgmp, MAX_POINTER_SIZE, &m_pointerMemory[i])) != LGMP_OK)
+    if ((status = lgmpGuestMemAlloc(m_lgmp, MAX_POINTER_SIZE, &m_pointerMemory[i])) != LGMP_OK)
     {
-      DEBUG_ERROR("lgmpHostMemAlloc Failed (Pointer): %s", lgmpStatusString(status));
+      DEBUG_ERROR("lgmpGuestMemAlloc Failed (Pointer): %s", lgmpStatusString(status));
       return false;
     }
-    memset(lgmpHostMemPtr(m_pointerMemory[i]), 0, MAX_POINTER_SIZE);
+    memset(lgmpGuestMemPtr(m_pointerMemory[i]), 0, MAX_POINTER_SIZE);
   }
 
   for (int i = 0; i < POINTER_SHAPE_BUFFERS; ++i)
   {
-    if ((status = lgmpHostMemAlloc(m_lgmp, MAX_POINTER_SIZE, &m_pointerShapeMemory[i])) != LGMP_OK)
+    if ((status = lgmpGuestMemAlloc(m_lgmp, MAX_POINTER_SIZE, &m_pointerShapeMemory[i])) != LGMP_OK)
     {
-      DEBUG_ERROR("lgmpHostMemAlloc Failed (Pointer Shapes): %s", lgmpStatusString(status));
+      DEBUG_ERROR("lgmpGuestMemAlloc Failed (Pointer Shapes): %s", lgmpStatusString(status));
       return false;
     }
-    memset(lgmpHostMemPtr(m_pointerShapeMemory[i]), 0, MAX_POINTER_SIZE);
+    memset(lgmpGuestMemPtr(m_pointerShapeMemory[i]), 0, MAX_POINTER_SIZE);
   }
 
-  m_maxFrameSize = lgmpHostMemAvail(m_lgmp);
+  m_maxFrameSize = lgmpGuestMemAvail(m_lgmp);
   m_maxFrameSize = (m_maxFrameSize -(m_alignSize - 1)) & ~(m_alignSize - 1);
   m_maxFrameSize /= LGMP_Q_FRAME_LEN;
   DEBUG_INFO("Max Frame Size: %u MiB", (unsigned int)(m_maxFrameSize / 1048576LL));
 
   for (int i = 0; i < LGMP_Q_FRAME_LEN; ++i)
   {
-    if ((status = lgmpHostMemAllocAligned(m_lgmp, (uint32_t)m_maxFrameSize,
+    if ((status = lgmpGuestMemAllocAligned(m_lgmp, (uint32_t)m_maxFrameSize,
         (uint32_t)m_alignSize, &m_frameMemory[i])) != LGMP_OK)
     {
-      DEBUG_ERROR("lgmpHostMemAllocAligned Failed (Frame): %s", lgmpStatusString(status));
+      DEBUG_ERROR("lgmpGuestMemAllocAligned Failed (Frame): %s", lgmpStatusString(status));
       return false;
     }
 
-    m_frame[i] = (KVMFRFrame *)lgmpHostMemPtr(m_frameMemory[i]);
+    m_frame[i] = (KVMFRFrame *)lgmpGuestMemPtr(m_frameMemory[i]);
 
     /**
      * put the framebuffer on the border of the next page, this is to allow for
@@ -567,18 +567,18 @@ void CIndirectDeviceContext::DeInitLGMP()
   }
 
   for (int i = 0; i < LGMP_Q_FRAME_LEN; ++i)
-    lgmpHostMemFree(&m_frameMemory[i]);
+    lgmpGuestMemFree(&m_frameMemory[i]);
   for (int i = 0; i < LGMP_Q_POINTER_LEN; ++i)
-    lgmpHostMemFree(&m_pointerMemory[i]);
+    lgmpGuestMemFree(&m_pointerMemory[i]);
   for (int i = 0; i < POINTER_SHAPE_BUFFERS; ++i)
-    lgmpHostMemFree(&m_pointerShapeMemory[i]);
-  lgmpHostFree(&m_lgmp);
+    lgmpGuestMemFree(&m_pointerShapeMemory[i]);
+  lgmpGuestFree(&m_lgmp);
 }
 
 void CIndirectDeviceContext::LGMPTimer()
 {
   LGMP_STATUS status;
-  if ((status = lgmpHostProcess(m_lgmp)) != LGMP_OK)
+  if ((status = lgmpGuestProcess(m_lgmp)) != LGMP_OK)
   {
     if (status == LGMP_ERR_CORRUPTED)
     {
@@ -587,14 +587,14 @@ void CIndirectDeviceContext::LGMPTimer()
       return;
     }
 
-    DEBUG_ERROR("lgmpHostProcess Failed: %s", lgmpStatusString(status));
+    DEBUG_ERROR("lgmpGuestProcess Failed: %s", lgmpStatusString(status));
     //TODO: fixme - shutdown
     return;
   }
 
   uint8_t data[LGMP_MSGS_SIZE];
   size_t  size;
-  while ((status = lgmpHostReadData(m_pointerQueue, &data, &size)) == LGMP_OK)
+  while ((status = lgmpGuestReadData(m_pointerQueue, &data, &size)) == LGMP_OK)
   {
     KVMFRMessage * msg = (KVMFRMessage *)data;
     switch (msg->type)
@@ -613,16 +613,16 @@ void CIndirectDeviceContext::LGMPTimer()
       }
     }
 
-    lgmpHostAckData(m_pointerQueue);
+    lgmpGuestAckData(m_pointerQueue);
   }
 
-  if (lgmpHostQueueNewSubs(m_frameQueue) && m_monitor)
+  if (lgmpGuestQueueNewSubs(m_frameQueue) && m_monitor)
   {
     if (m_hasFrame)
-      lgmpHostQueuePost(m_frameQueue, 0, m_frameMemory[m_frameIndex]);
+      lgmpGuestQueuePost(m_frameQueue, 0, m_frameMemory[m_frameIndex]);
   }
 
-  if (lgmpHostQueueNewSubs(m_pointerQueue))
+  if (lgmpGuestQueueNewSubs(m_pointerQueue))
     ResendCursor();
 }
 
@@ -648,7 +648,7 @@ CIndirectDeviceContext::PreparedFrameBuffer CIndirectDeviceContext::PrepareFrame
   KVMFRFrame * fi = m_frame[m_frameIndex];
 
   // wait until there is room in the queue
-  while (lgmpHostQueuePending(m_frameQueue) == LGMP_Q_FRAME_LEN)
+  while (lgmpGuestQueuePending(m_frameQueue) == LGMP_Q_FRAME_LEN)
     Sleep(0);
 
   int bpp = 4;
@@ -686,7 +686,7 @@ CIndirectDeviceContext::PreparedFrameBuffer CIndirectDeviceContext::PrepareFrame
   FrameBuffer* fb = m_frameBuffer[m_frameIndex];  
   fb->wp = 0;
 
-  lgmpHostQueuePost(m_frameQueue, 0, m_frameMemory[m_frameIndex]);
+  lgmpGuestQueuePost(m_frameQueue, 0, m_frameMemory[m_frameIndex]);
 
   result.frameIndex = m_frameIndex;
   result.mem        = fb->data;
@@ -730,7 +730,7 @@ void CIndirectDeviceContext::SendCursor(const IDARG_OUT_QUERY_HWCURSOR& info, co
       m_pointerShapeIndex = 0;
   }
 
-  KVMFRCursor * cursor = (KVMFRCursor *)lgmpHostMemPtr(mem);
+  KVMFRCursor * cursor = (KVMFRCursor *)lgmpGuestMemPtr(mem);
   
   m_cursorVisible = info.IsCursorVisible;
   uint32_t flags  = 0;
@@ -771,7 +771,7 @@ void CIndirectDeviceContext::SendCursor(const IDARG_OUT_QUERY_HWCURSOR& info, co
   }
 
   LGMP_STATUS status;
-  while ((status = lgmpHostQueuePost(m_pointerQueue, flags, mem)) != LGMP_OK)
+  while ((status = lgmpGuestQueuePost(m_pointerQueue, flags, mem)) != LGMP_OK)
   {
     if (status == LGMP_ERR_QUEUE_FULL)
     {
@@ -779,7 +779,7 @@ void CIndirectDeviceContext::SendCursor(const IDARG_OUT_QUERY_HWCURSOR& info, co
       continue;
     }
 
-    DEBUG_ERROR("lgmpHostQueuePost Failed (Pointer): %s", lgmpStatusString(status));
+    DEBUG_ERROR("lgmpGuestQueuePost Failed (Pointer): %s", lgmpStatusString(status));
     break;
   }
 }
@@ -790,7 +790,7 @@ void CIndirectDeviceContext::ResendCursor()
   if (!mem)
     return;
 
-  KVMFRCursor* cursor = (KVMFRCursor*)lgmpHostMemPtr(mem);
+  KVMFRCursor* cursor = (KVMFRCursor*)lgmpGuestMemPtr(mem);
   cursor->x = (int16_t)m_cursorX;
   cursor->y = (int16_t)m_cursorY;
 
@@ -799,7 +799,7 @@ void CIndirectDeviceContext::ResendCursor()
     (m_cursorVisible ? CURSOR_FLAG_VISIBLE : 0);
 
   LGMP_STATUS status;
-  while ((status = lgmpHostQueuePost(m_pointerQueue, flags, mem)) != LGMP_OK)
+  while ((status = lgmpGuestQueuePost(m_pointerQueue, flags, mem)) != LGMP_OK)
   {
     if (status == LGMP_ERR_QUEUE_FULL)
     {
@@ -807,7 +807,7 @@ void CIndirectDeviceContext::ResendCursor()
       continue;
     }
 
-    DEBUG_ERROR("lgmpHostQueuePost Failed (Pointer): %s", lgmpStatusString(status));
+    DEBUG_ERROR("lgmpGuestQueuePost Failed (Pointer): %s", lgmpStatusString(status));
     break;
   }
 }

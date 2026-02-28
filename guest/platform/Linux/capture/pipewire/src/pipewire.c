@@ -311,7 +311,7 @@ static bool pipewire_init(void * ivshmemBase, unsigned * alignSize)
 
   pw_core_add_listener(this->core, &this->coreListener, &coreEvents, NULL);
 
-  this->stream = pw_stream_new(this->core, "Looking Glass (host)", pw_properties_new(
+  this->stream = pw_stream_new(this->core, "Looking Glass (guest)", pw_properties_new(
     PW_KEY_MEDIA_TYPE, "Video",
     PW_KEY_MEDIA_CATEGORY, "Capture",
     PW_KEY_MEDIA_ROLE, "Screen", NULL));

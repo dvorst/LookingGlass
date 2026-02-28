@@ -493,9 +493,9 @@ static void d12_dd_openDesktop(DDInstance * this)
     DEBUG_INFO("The above error(s) will prevent LG from being able to capture "
                "the secure desktop (UAC dialogs)");
     DEBUG_INFO("This is not a failure, please do not report this as an issue.");
-    DEBUG_INFO("To fix this, install and run the Looking Glass host as a "
+    DEBUG_INFO("To fix this, install and run the Looking Glass guest as a "
                "service.");
-    DEBUG_INFO("looking-glass-host.exe InstallService");
+    DEBUG_INFO("looking-glass-guest.exe InstallService");
   }
 }
 

@@ -504,7 +504,7 @@ static void lgUpdate(void * data, obs_data_t * settings)
       memcmp(udata->magic, KVMFR_MAGIC, sizeof(udata->magic)) != 0 ||
       udata->version != KVMFR_VERSION)
   {
-    printf("The host application is not compatible with this client\n");
+    printf("The guest application is not compatible with this client\n");
     printf("Expected KVMFR version %d\n", KVMFR_VERSION);
     printf("This is not a Looking Glass error, do not report this\n");
     return;

@@ -23,16 +23,16 @@
 #include <stdbool.h>
 #include "common/KVMFR.h"
 
-// exit code for user opted to exit looking-glass-host
-#define LG_HOST_EXIT_USER    0x10
+// exit code for user opted to exit looking-glass-guest
+#define LG_GUEST_EXIT_USER    0x10
 // exit code for capture errors that should result in a restart, e.g. UAC
-#define LG_HOST_EXIT_CAPTURE 0x20
+#define LG_GUEST_EXIT_CAPTURE 0x20
 // exit code for terminated
-#define LG_HOST_EXIT_KILLED  0x30
+#define LG_GUEST_EXIT_KILLED  0x30
 // exit code for failed to start
-#define LG_HOST_EXIT_FAILED  0x40
+#define LG_GUEST_EXIT_FAILED  0x40
 // exit code for failed to start, and no amount of restarting could help
-#define LG_HOST_EXIT_FATAL   0x50
+#define LG_GUEST_EXIT_FATAL   0x50
 
 int  app_main(int argc, char * argv[]);
 bool app_init(void);

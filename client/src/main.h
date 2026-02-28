@@ -85,7 +85,7 @@ struct AppState
   bool    guestUUIDValid;
   KVMFROS guestOS;
 
-  bool lgHostConnected;
+  bool lgGuestConnected;
 
   bool                 stopVideo;
   bool                 ignoreInput;
@@ -282,10 +282,10 @@ struct CursorState
   /* true if the cursor is currently in the guest view area */
   bool inView;
 
-  /* true if the guest should be realigned to the host when next drawn */
+  /* true if the host should be realigned to the guest when next drawn */
   bool realign;
 
-  /* true if the guest is currently realigning to the host */
+  /* true if the host is currently realigning to the guest */
   bool realigning;
 
   /* true if the cursor needs re-drawing/updating */

@@ -31,9 +31,9 @@ issue with Looking Glass but rather a more substantial issue with your system,
 such as missing hardware support for the RGBA32 pixmap format, or missing
 required OpenGL EGL features.
 
-* `The host application is not compatible with this client` - The Looking Glass
- Host application in Windows is the incorrect version and is not compatible,
-you need to make sure you run matching versions of both the host and client
+* `The guest application is not compatible with this client` - The Looking Glass
+ Guest application in Windows is the incorrect version and is not compatible,
+you need to make sure you run matching versions of both the guest and client
 applications.
 
 ### Bug Report Required Information
@@ -45,18 +45,18 @@ To obtain this run `looking-glass-client` in a terminal.
 PASTE CLIENT OUTPUT HERE
 ```
 
-The entire (not truncated) log file from the host application (if applicable).
+The entire (not truncated) log file from the guest application (if applicable).
 Normally, this is found on the guest system at:
 
-    %ProgramData%\Looking Glass (host)\looking-glass-host.txt
+    %ProgramData%\Looking Glass (guest)\looking-glass-guest.txt
 
 This log may be quite long, please delete the file first and then proceed to
-launch the host and reproduce the issue so that the log only contains the
+launch the guest and reproduce the issue so that the log only contains the
 pertinent information.
 
 
 ```
-PASTE HOST LOG FILE CONTENTS HERE
+PASTE GUEST LOG FILE CONTENTS HERE
 ```
 
 If the client is unexpectedly exiting without a backtrace, please provide one via

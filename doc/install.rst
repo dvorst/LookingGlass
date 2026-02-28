@@ -6,5 +6,5 @@ Installation
 .. toctree::
    
    install_libvirt
-   install_host
+   install_guest
    install_client

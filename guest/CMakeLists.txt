@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(looking-glass-host C)
+project(looking-glass-guest C)
 
 get_filename_component(PROJECT_TOP "${PROJECT_SOURCE_DIR}/.." ABSOLUTE)
 
@@ -99,26 +99,26 @@ if(WIN32)
   set_source_files_properties(platform/Windows/resource.rc PROPERTIES
     OBJECT_DEPENDS "${PROJECT_SOURCE_DIR}/platform/Windows/app.manifest;${PROJECT_TOP}/resources/icon.ico;${CMAKE_BINARY_DIR}/include/version.h"
   )
-  add_executable(looking-glass-host WIN32
+  add_executable(looking-glass-guest WIN32
     platform/Windows/resource.rc
     ${SOURCES}
   )
 else()
-  add_executable(looking-glass-host ${SOURCES})
+  add_executable(looking-glass-guest ${SOURCES})
 endif()
-target_link_libraries(looking-glass-host
+target_link_libraries(looking-glass-guest
   lg_common
   platform
   lgmp
 )
 
 if(WIN32)
-  set_target_properties(looking-glass-host PROPERTIES LINK_FLAGS "-Wl,--gc-sections -Wl,--nxcompat")
+  set_target_properties(looking-glass-guest PROPERTIES LINK_FLAGS "-Wl,--gc-sections -Wl,--nxcompat")
 else()
-  set_target_properties(looking-glass-host PROPERTIES LINK_FLAGS "-Wl,--gc-sections -z noexecstack")
+  set_target_properties(looking-glass-guest PROPERTIES LINK_FLAGS "-Wl,--gc-sections -z noexecstack")
 endif()
 
-install(TARGETS looking-glass-host
+install(TARGETS looking-glass-guest
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
   COMPONENT binary)
 

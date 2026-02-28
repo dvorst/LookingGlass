@@ -36,7 +36,7 @@
 #include "common/util.h"
 #include "common/array.h"
 
-#include <lgmp/host.h>
+#include <lgmp/guest.h>
 
 #include <stdio.h>
 #include <inttypes.h>
@@ -45,7 +45,7 @@
 #include <string.h>
 #include <math.h>
 
-#define CONFIG_FILE "looking-glass-host.ini"
+#define CONFIG_FILE "looking-glass-guest.ini"
 #define POINTER_SHAPE_BUFFERS 3
 
 static const struct LGMPQueueConfig FRAME_QUEUE_CONFIG =
@@ -83,10 +83,10 @@ struct app
 {
   int exitcode;
 
-  PLGMPHost lgmp;
+  PLGMPGuest lgmp;
   void *ivshmemBase;
 
-  PLGMPHostQueue pointerQueue;
+  PLGMPGuestQueue pointerQueue;
   PLGMPMemory    pointerMemory[LGMP_Q_POINTER_LEN];
   PLGMPMemory    pointerShapeMemory[POINTER_SHAPE_BUFFERS];
   LG_Lock        pointerLock;
@@ -98,7 +98,7 @@ struct app
 
   unsigned       alignSize;
   size_t         maxFrameSize;
-  PLGMPHostQueue frameQueue;
+  PLGMPGuestQueue frameQueue;
   PLGMPMemory    frameMemory[LGMP_Q_FRAME_LEN];
   KVMFRFrame   * frame      [LGMP_Q_FRAME_LEN];
   FrameBuffer  * frameBuffer[LGMP_Q_FRAME_LEN];
@@ -175,7 +175,7 @@ inline static void setAppState(enum AppState state)
 static bool lgmpTimer(void * opaque)
 {
   LGMP_STATUS status;
-  if ((status = lgmpHostProcess(app.lgmp)) != LGMP_OK)
+  if ((status = lgmpGuestProcess(app.lgmp)) != LGMP_OK)
   {
     // something has messed up the LGMP headers, etc, we need to reinit
     if (status == LGMP_ERR_CORRUPTED)
@@ -186,14 +186,14 @@ static bool lgmpTimer(void * opaque)
       return false;
     }
 
-    DEBUG_ERROR("lgmpHostProcess Failed: %s", lgmpStatusString(status));
+    DEBUG_ERROR("lgmpGuestProcess Failed: %s", lgmpStatusString(status));
     atomic_store(&app.lgmpTimerState, LGMP_TIMER_STATE_FAULTED);
     return false;
   }
 
   uint8_t data[LGMP_MSGS_SIZE];
   size_t size;
-  while((status = lgmpHostReadData(app.pointerQueue, &data, &size)) == LGMP_OK)
+  while((status = lgmpGuestReadData(app.pointerQueue, &data, &size)) == LGMP_OK)
   {
     KVMFRMessage *msg = (KVMFRMessage *)data;
     switch(msg->type)
@@ -206,7 +206,7 @@ static bool lgmpTimer(void * opaque)
       }
     }
 
-    lgmpHostAckData(app.pointerQueue);
+    lgmpGuestAckData(app.pointerQueue);
   }
 
   return true;
@@ -219,7 +219,7 @@ static bool sendFrame(CaptureResult result, bool * restart)
 
   //wait until there is room in the queue
   while(app.state == APP_STATE_RUNNING &&
-      lgmpHostQueuePending(app.frameQueue) == LGMP_Q_FRAME_LEN)
+      lgmpGuestQueuePending(app.frameQueue) == LGMP_Q_FRAME_LEN)
   {
     usleep(1);
     continue;
@@ -236,7 +236,7 @@ static bool sendFrame(CaptureResult result, bool * restart)
   {
     case CAPTURE_RESULT_OK:
       // reading the new subs count zeros it
-      lgmpHostQueueNewSubs(app.frameQueue);
+      lgmpGuestQueueNewSubs(app.frameQueue);
       break;
 
     case CAPTURE_RESULT_REINIT:
@@ -255,7 +255,7 @@ static bool sendFrame(CaptureResult result, bool * restart)
 
     case CAPTURE_RESULT_TIMEOUT:
     {
-      if (app.frameValid && lgmpHostQueueNewSubs(app.frameQueue) > 0)
+      if (app.frameValid && lgmpGuestQueueNewSubs(app.frameQueue) > 0)
       {
         // resend the last frame
         repeatFrame = app.iface->asyncCapture;
@@ -271,7 +271,7 @@ static bool sendFrame(CaptureResult result, bool * restart)
   // if we are repeating a frame just send the last frame again
   if (repeatFrame)
   {
-    if ((status = lgmpHostQueuePost(app.frameQueue, 0,
+    if ((status = lgmpGuestQueuePost(app.frameQueue, 0,
            app.frameMemory[app.readIndex])) != LGMP_OK)
       DEBUG_ERROR("%s", lgmpStatusString(status));
     return true;
@@ -356,7 +356,7 @@ static bool sendFrame(CaptureResult result, bool * restart)
   framebuffer_prepare(app.frameBuffer[app.captureIndex]);
 
   /* we post and then get the frame, this is intentional! */
-  if ((status = lgmpHostQueuePost(app.frameQueue, 0,
+  if ((status = lgmpGuestQueuePost(app.frameQueue, 0,
     app.frameMemory[app.captureIndex])) != LGMP_OK)
   {
     DEBUG_ERROR("%s", lgmpStatusString(status));
@@ -474,7 +474,7 @@ static bool captureStop(void)
 bool captureGetPointerBuffer(void ** data, uint32_t * size)
 {
   PLGMPMemory mem = app.pointerShapeMemory[app.pointerShapeIndex];
-  *data = (uint8_t*)lgmpHostMemPtr(mem) + sizeof(KVMFRCursor);
+  *data = (uint8_t*)lgmpGuestMemPtr(mem) + sizeof(KVMFRCursor);
   *size = MAX_POINTER_SIZE - sizeof(KVMFRCursor);
   return true;
 }
@@ -482,7 +482,7 @@ bool captureGetPointerBuffer(void ** data, uint32_t * size)
 static void postPointer(uint32_t flags, PLGMPMemory mem)
 {
   LGMP_STATUS status;
-  while ((status = lgmpHostQueuePost(app.pointerQueue, flags, mem)) != LGMP_OK)
+  while ((status = lgmpGuestQueuePost(app.pointerQueue, flags, mem)) != LGMP_OK)
   {
     if (status == LGMP_ERR_QUEUE_FULL)
     {
@@ -490,7 +490,7 @@ static void postPointer(uint32_t flags, PLGMPMemory mem)
       continue;
     }
 
-    DEBUG_ERROR("lgmpHostQueuePost Failed (Pointer): %s", lgmpStatusString(status));
+    DEBUG_ERROR("lgmpGuestQueuePost Failed (Pointer): %s", lgmpStatusString(status));
     break;
   }
 }
@@ -511,7 +511,7 @@ static void sendPointer(bool newClient)
     }
 
     // update the saved details with the current cursor position
-    KVMFRCursor *cursor = lgmpHostMemPtr(mem);
+    KVMFRCursor *cursor = lgmpGuestMemPtr(mem);
     cursor->x = app.pointerInfo.x;
     cursor->y = app.pointerInfo.y;
 
@@ -537,7 +537,7 @@ static void sendPointer(bool newClient)
     if (++app.pointerIndex == LGMP_Q_POINTER_LEN)
       app.pointerIndex = 0;
   }
-  KVMFRCursor *cursor = lgmpHostMemPtr(mem);
+  KVMFRCursor *cursor = lgmpGuestMemPtr(mem);
 
   if (app.pointerInfo.positionUpdate || newClient)
   {
@@ -603,12 +603,12 @@ static void lgmpShutdown(void)
     lgTimerDestroy(app.lgmpTimer);
 
   for(int i = 0; i < LGMP_Q_FRAME_LEN; ++i)
-    lgmpHostMemFree(&app.frameMemory[i]);
+    lgmpGuestMemFree(&app.frameMemory[i]);
   for(int i = 0; i < LGMP_Q_POINTER_LEN; ++i)
-    lgmpHostMemFree(&app.pointerMemory[i]);
+    lgmpGuestMemFree(&app.pointerMemory[i]);
   for(int i = 0; i < POINTER_SHAPE_BUFFERS; ++i)
-    lgmpHostMemFree(&app.pointerShapeMemory[i]);
-  lgmpHostFree(&app.lgmp);
+    lgmpGuestMemFree(&app.pointerShapeMemory[i]);
+  lgmpGuestFree(&app.lgmp);
 
   app.pointerShapeValid = false;
 }
@@ -660,7 +660,7 @@ static bool newKVMFRData(KVMFRUserData * dst)
       .version  = KVMFR_VERSION,
       .features = os_hasSetCursorPos() ? KVMFR_FEATURE_SETCURSORPOS : 0
     };
-    strncpy(kvmfr.hostver, BUILD_VERSION, sizeof(kvmfr.hostver) - 1);
+    strncpy(kvmfr.guestver, BUILD_VERSION, sizeof(kvmfr.guestver) - 1);
     if (!appendData(dst, &kvmfr, sizeof(kvmfr)))
       return false;
   }
@@ -730,60 +730,60 @@ static bool lgmpSetup(struct IVSHMEM * shmDev)
     goto fail_init;
 
   LGMP_STATUS status;
-  if ((status = lgmpHostInit(shmDev->mem, shmDev->size, &app.lgmp,
+  if ((status = lgmpGuestInit(shmDev->mem, shmDev->size, &app.lgmp,
           udata.used, udata.data)) != LGMP_OK)
   {
-    DEBUG_ERROR("lgmpHostInit Failed: %s", lgmpStatusString(status));
+    DEBUG_ERROR("lgmpGuestInit Failed: %s", lgmpStatusString(status));
     goto fail_init;
   }
 
-  if ((status = lgmpHostQueueNew(app.lgmp, FRAME_QUEUE_CONFIG, &app.frameQueue)) != LGMP_OK)
+  if ((status = lgmpGuestQueueNew(app.lgmp, FRAME_QUEUE_CONFIG, &app.frameQueue)) != LGMP_OK)
   {
-    DEBUG_ERROR("lgmpHostQueueCreate Failed (Frame): %s", lgmpStatusString(status));
+    DEBUG_ERROR("lgmpGuestQueueCreate Failed (Frame): %s", lgmpStatusString(status));
     goto fail_lgmp;
   }
 
-  if ((status = lgmpHostQueueNew(app.lgmp, POINTER_QUEUE_CONFIG, &app.pointerQueue)) != LGMP_OK)
+  if ((status = lgmpGuestQueueNew(app.lgmp, POINTER_QUEUE_CONFIG, &app.pointerQueue)) != LGMP_OK)
   {
-    DEBUG_ERROR("lgmpHostQueueNew Failed (Pointer): %s", lgmpStatusString(status));
+    DEBUG_ERROR("lgmpGuestQueueNew Failed (Pointer): %s", lgmpStatusString(status));
     goto fail_lgmp;
   }
 
   for(int i = 0; i < LGMP_Q_POINTER_LEN; ++i)
   {
-    if ((status = lgmpHostMemAlloc(app.lgmp, sizeof(KVMFRCursor), &app.pointerMemory[i])) != LGMP_OK)
+    if ((status = lgmpGuestMemAlloc(app.lgmp, sizeof(KVMFRCursor), &app.pointerMemory[i])) != LGMP_OK)
     {
-      DEBUG_ERROR("lgmpHostMemAlloc Failed (Pointer): %s", lgmpStatusString(status));
+      DEBUG_ERROR("lgmpGuestMemAlloc Failed (Pointer): %s", lgmpStatusString(status));
       goto fail_lgmp;
     }
-    memset(lgmpHostMemPtr(app.pointerMemory[i]), 0, sizeof(KVMFRCursor));
+    memset(lgmpGuestMemPtr(app.pointerMemory[i]), 0, sizeof(KVMFRCursor));
   }
 
   for(int i = 0; i < POINTER_SHAPE_BUFFERS; ++i)
   {
-    if ((status = lgmpHostMemAlloc(app.lgmp, MAX_POINTER_SIZE, &app.pointerShapeMemory[i])) != LGMP_OK)
+    if ((status = lgmpGuestMemAlloc(app.lgmp, MAX_POINTER_SIZE, &app.pointerShapeMemory[i])) != LGMP_OK)
     {
-      DEBUG_ERROR("lgmpHostMemAlloc Failed (Pointer Shapes): %s", lgmpStatusString(status));
+      DEBUG_ERROR("lgmpGuestMemAlloc Failed (Pointer Shapes): %s", lgmpStatusString(status));
       goto fail_lgmp;
     }
-    memset(lgmpHostMemPtr(app.pointerShapeMemory[i]), 0, MAX_POINTER_SIZE);
+    memset(lgmpGuestMemPtr(app.pointerShapeMemory[i]), 0, MAX_POINTER_SIZE);
   }
 
-  app.maxFrameSize = lgmpHostMemAvail(app.lgmp);
+  app.maxFrameSize = lgmpGuestMemAvail(app.lgmp);
   app.maxFrameSize = (app.maxFrameSize - (app.alignSize - 1)) & ~(app.alignSize - 1);
   app.maxFrameSize /= LGMP_Q_FRAME_LEN;
   DEBUG_INFO("Max Frame Size   : %u MiB", (unsigned int)(app.maxFrameSize / 1048576LL));
 
   for(int i = 0; i < LGMP_Q_FRAME_LEN; ++i)
   {
-    if ((status = lgmpHostMemAllocAligned(app.lgmp, app.maxFrameSize,
+    if ((status = lgmpGuestMemAllocAligned(app.lgmp, app.maxFrameSize,
             app.alignSize, &app.frameMemory[i])) != LGMP_OK)
     {
-      DEBUG_ERROR("lgmpHostMemAlloc Failed (Frame): %s", lgmpStatusString(status));
+      DEBUG_ERROR("lgmpGuestMemAlloc Failed (Frame): %s", lgmpStatusString(status));
       goto fail_lgmp;
     }
 
-    app.frame[i] = lgmpHostMemPtr(app.frameMemory[i]);
+    app.frame[i] = lgmpGuestMemPtr(app.frameMemory[i]);
 
     /* put the framebuffer on the border of the next page, this is to allow for
        aligned DMA transfers by the receiver */
@@ -835,7 +835,7 @@ int app_main(int argc, char * argv[])
   {
     option_free();
     DEBUG_ERROR("Failed to get the application's data path");
-    return LG_HOST_EXIT_FATAL;
+    return LG_GUEST_EXIT_FATAL;
   }
 
   const size_t len = strlen(dataPath) + sizeof(CONFIG_FILE) + 1;
@@ -852,33 +852,33 @@ int app_main(int argc, char * argv[])
   {
     option_free();
     DEBUG_ERROR("Failure to parse the command line");
-    return LG_HOST_EXIT_FATAL;
+    return LG_GUEST_EXIT_FATAL;
   }
 
   if (!option_validate())
   {
     option_free();
-    return LG_HOST_EXIT_FATAL;
+    return LG_GUEST_EXIT_FATAL;
   }
 
   // perform platform specific initialization
   if (!app_init())
-    return LG_HOST_EXIT_FATAL;
+    return LG_GUEST_EXIT_FATAL;
 
-  DEBUG_INFO("Looking Glass Host (%s)", BUILD_VERSION);
+  DEBUG_INFO("Looking Glass Guest (%s)", BUILD_VERSION);
   cpuInfo_log();
 
   struct IVSHMEM shmDev = { 0 };
   if (!ivshmemInit(&shmDev))
   {
     DEBUG_ERROR("Failed to find the IVSHMEM device");
-    return LG_HOST_EXIT_FATAL;
+    return LG_GUEST_EXIT_FATAL;
   }
 
   if (!ivshmemOpen(&shmDev))
   {
     DEBUG_ERROR("Failed to open the IVSHMEM device");
-    return LG_HOST_EXIT_FATAL;
+    return LG_GUEST_EXIT_FATAL;
   }
   app.ivshmemBase = shmDev.mem;
 
@@ -909,7 +909,7 @@ int app_main(int argc, char * argv[])
       else
       {
         /* do not try to init deprecated interfaces unless they are explicity
-        selected in the host configuration */
+        selected in the guest configuration */
         if (CaptureInterfaces[i]->deprecated)
           continue;
       }
@@ -942,7 +942,7 @@ int app_main(int argc, char * argv[])
         DEBUG_ERROR("Specified capture interface not supported");
       else
         DEBUG_ERROR("Failed to find a supported capture interface");
-      exitcode = LG_HOST_EXIT_FAILED;
+      exitcode = LG_GUEST_EXIT_FAILED;
       goto fail_lgmp;
     }
 
@@ -953,7 +953,7 @@ int app_main(int argc, char * argv[])
 
   if (!lgmpSetup(&shmDev))
   {
-    exitcode = LG_HOST_EXIT_FATAL;
+    exitcode = LG_GUEST_EXIT_FATAL;
     goto fail_ivshmem;
   }
 
@@ -982,8 +982,8 @@ int app_main(int argc, char * argv[])
     {
       case APP_STATE_IDLE:
         // if there are no clients subscribed, just remain idle
-        if (!lgmpHostQueueHasSubs(app.pointerQueue) &&
-            !lgmpHostQueueHasSubs(app.frameQueue))
+        if (!lgmpGuestQueueHasSubs(app.pointerQueue) &&
+            !lgmpGuestQueueHasSubs(app.frameQueue))
         {
           usleep(100000);
           continue;
@@ -992,7 +992,7 @@ int app_main(int argc, char * argv[])
         // clients subscribed, start the capture
         if (!captureStart() || !startThreads())
         {
-          exitcode = LG_HOST_EXIT_FAILED;
+          exitcode = LG_GUEST_EXIT_FAILED;
           goto fail;
         }
         setAppState(APP_STATE_RUNNING);
@@ -1001,7 +1001,7 @@ int app_main(int argc, char * argv[])
       case APP_STATE_TRANSITION_TO_IDLE:
         if (!stopThreads() || !captureStop())
         {
-          exitcode = LG_HOST_EXIT_FAILED;
+          exitcode = LG_GUEST_EXIT_FAILED;
           goto fail;
         }
         setAppState(APP_STATE_IDLE);
@@ -1010,15 +1010,15 @@ int app_main(int argc, char * argv[])
       case APP_STATE_RUNNING:
       {
         // if there are no clients subscribed, go idle
-        if (!lgmpHostQueueHasSubs(app.pointerQueue) &&
-            !lgmpHostQueueHasSubs(app.frameQueue))
+        if (!lgmpGuestQueueHasSubs(app.pointerQueue) &&
+            !lgmpGuestQueueHasSubs(app.frameQueue))
         {
           setAppState(APP_STATE_TRANSITION_TO_IDLE);
           break;
         }
 
         // if there is a brand new client, send them the pointer
-        if (unlikely(lgmpHostQueueNewSubs(app.pointerQueue) > 0))
+        if (unlikely(lgmpGuestQueueNewSubs(app.pointerQueue) > 0))
         {
           LG_LOCK(app.pointerLock);
           sendPointer(true);
@@ -1045,10 +1045,10 @@ int app_main(int argc, char * argv[])
         {
           if (!app.iface->asyncCapture)
             if (unlikely(app.frameValid &&
-                  lgmpHostQueueNewSubs(app.frameQueue) > 0))
+                  lgmpGuestQueueNewSubs(app.frameQueue) > 0))
             {
               LGMP_STATUS status;
-              if ((status = lgmpHostQueuePost(app.frameQueue, 0,
+              if ((status = lgmpGuestQueuePost(app.frameQueue, 0,
                       app.frameMemory[app.readIndex])) != LGMP_OK)
                 DEBUG_ERROR("%s", lgmpStatusString(status));
             }
@@ -1063,7 +1063,7 @@ int app_main(int argc, char * argv[])
 
             case CAPTURE_RESULT_ERROR:
               DEBUG_ERROR("Capture interface reported a fatal error");
-              exitcode = LG_HOST_EXIT_FAILED;
+              exitcode = LG_GUEST_EXIT_FAILED;
               goto fail;
 
             default:
@@ -1101,7 +1101,7 @@ fail_lgmp:
 fail_ivshmem:
   ivshmemClose(&shmDev);
   ivshmemFree(&shmDev);
-  DEBUG_INFO("Host application exited");
+  DEBUG_INFO("Guest application exited");
   return exitcode;
 }
 
@@ -1115,7 +1115,7 @@ void app_quit(int exitcode)
   if (app.state == APP_STATE_SHUTDOWN)
   {
     DEBUG_INFO("Received second shutdown request, force quitting");
-    exit(LG_HOST_EXIT_USER);
+    exit(LG_GUEST_EXIT_USER);
   }
 
   app.exitcode = exitcode;

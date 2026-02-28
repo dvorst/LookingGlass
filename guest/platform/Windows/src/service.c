@@ -38,9 +38,9 @@
 #include <userenv.h>
 #include <wtsapi32.h>
 
-#define SVCNAME   "Looking Glass (host)"
+#define SVCNAME   "Looking Glass (guest)"
 #define SVC_ERROR ((DWORD)0xC0020001L)
-#define LOG_NAME  "looking-glass-host-service.txt"
+#define LOG_NAME  "looking-glass-guest-service.txt"
 
 #define FAIL_MAX_RETRIES         5
 #define FAIL_RETRY_INIT_INTERVAL 1000
@@ -242,7 +242,7 @@ void Launch(void)
   char cmdbuf[128];
   if (service.exitEvent)
   {
-    snprintf(cmdbuf, sizeof(cmdbuf), "looking-glass-host.exe os:exitEvent=%s",
+    snprintf(cmdbuf, sizeof(cmdbuf), "looking-glass-guest.exe os:exitEvent=%s",
       service.exitEventName);
     cmdline = cmdbuf;
   }
@@ -641,46 +641,46 @@ VOID WINAPI SvcMain(DWORD dwArgc, LPTSTR *lpszArgv)
           doLog("Failed to GetExitCodeProcess (0x%lx)\n", GetLastError());
         else
         {
-          doLog("Host application exited with code 0x%lx\n", code);
+          doLog("Guest application exited with code 0x%lx\n", code);
           switch (code)
           {
-            case LG_HOST_EXIT_USER:
-              doLog("Host application exited due to user action\n");
+            case LG_GUEST_EXIT_USER:
+              doLog("Guest application exited due to user action\n");
               goto stopped;
 
-            case LG_HOST_EXIT_CAPTURE:
-              doLog("Host application exited due to capture error; restarting\n");
+            case LG_GUEST_EXIT_CAPTURE:
+              doLog("Guest application exited due to capture error; restarting\n");
               failCount = 0;
               break;
 
-            case LG_HOST_EXIT_KILLED:
-              doLog("Host application was killed; restarting\n");
+            case LG_GUEST_EXIT_KILLED:
+              doLog("Guest application was killed; restarting\n");
               failCount = 0;
               break;
 
-            case LG_HOST_EXIT_FAILED:
+            case LG_GUEST_EXIT_FAILED:
             {
               ++failCount;
               if (failCount > FAIL_MAX_RETRIES)
               {
-                doLog("Host application failed to start %d times; will not restart\n", FAIL_MAX_RETRIES);
+                doLog("Guest application failed to start %d times; will not restart\n", FAIL_MAX_RETRIES);
                 goto stopped;
               }
 
               DWORD backoff = FAIL_RETRY_INIT_INTERVAL << (failCount - 1);
-              doLog("Host application failed to start %d times, waiting %u ms...\n", failCount, backoff);
+              doLog("Guest application failed to start %d times, waiting %u ms...\n", failCount, backoff);
 
               if (sleepOrStop(backoff))
                 goto stopped;
               break;
             }
 
-            case LG_HOST_EXIT_FATAL:
-              doLog("Host application failed to start with fatal error; will not restart\n");
+            case LG_GUEST_EXIT_FATAL:
+              doLog("Guest application failed to start with fatal error; will not restart\n");
               goto stopped;
 
             default:
-              doLog("Host application failed due to unknown error; restarting\n");
+              doLog("Guest application failed due to unknown error; restarting\n");
               break;
           }
         }
@@ -704,10 +704,10 @@ VOID WINAPI SvcMain(DWORD dwArgc, LPTSTR *lpszArgv)
     {
       case WAIT_OBJECT_0:
         service.running = false;
-        doLog("Host application exited gracefully\n");
+        doLog("Guest application exited gracefully\n");
         break;
       case WAIT_TIMEOUT:
-        doLog("Host application failed to exit in 1 second\n");
+        doLog("Guest application failed to exit in 1 second\n");
         break;
       case WAIT_FAILED:
         doLog("WaitForSingleObject failed: 0x%lx\n", GetLastError());
@@ -716,16 +716,16 @@ VOID WINAPI SvcMain(DWORD dwArgc, LPTSTR *lpszArgv)
 
     if (service.running)
     {
-      doLog("Terminating the host application\n");
-      if (TerminateProcess(service.process, LG_HOST_EXIT_KILLED))
+      doLog("Terminating the guest application\n");
+      if (TerminateProcess(service.process, LG_GUEST_EXIT_KILLED))
       {
         if (WaitForSingleObject(service.process, INFINITE) == WAIT_OBJECT_0)
-          doLog("Host application terminated\n");
+          doLog("Guest application terminated\n");
         else
           doLog("WaitForSingleObject failed: 0x%lx\n", GetLastError());
       }
       else
-        doLog("Failed to terminate the host application\n");
+        doLog("Failed to terminate the guest application\n");
     }
 
     CloseHandle(service.process);

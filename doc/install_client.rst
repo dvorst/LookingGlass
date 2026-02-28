@@ -8,7 +8,7 @@ Client Application Installation
 For Linux
 ---------
 
-The Looking Glass client receives frames from the :ref:`host <host_install>` to
+The Looking Glass client receives frames from the :ref:`guest <guest_install>` to
 display on your screen. It also handles input, and can optionally share the
 system clipboard with your guest OS through SPICE.
 

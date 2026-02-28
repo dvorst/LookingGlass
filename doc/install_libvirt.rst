@@ -205,7 +205,7 @@ Memballoon
 ^^^^^^^^^^
 
 The VirtIO memballoon device enables the host to dynamically reclaim memory
-from your VM by growing the balloon inside the guest, reserving reclaimed
+from the guest VM by growing the balloon inside it, reserving reclaimed
 memory. Libvirt adds this device to guests by default.
 
 However, this device causes major performance issues with VFIO passthrough
@@ -217,7 +217,7 @@ Find the ``<memballoon>`` tag and set its type to ``none``:
 
    <memballoon model="none"/>
 
-.. _host_install:
+.. _guest_install:
 
 Additional tuning
 ^^^^^^^^^^^^^^^^^
@@ -242,7 +242,7 @@ required to obtain optimal performance.
    mean your GPU is running at x16, this is dependent on how your motherboard
    is physically wired and the physical slot may be limited to x4 or x8.
 
-5. Be sure to set your CPU model type to `host-passthrough` so that your guest
+5. Be sure to set your CPU model type to `guest-passthrough` so that your guest
    operating system is aware of the acceleration features of your CPU and can
    make full use of them.
 

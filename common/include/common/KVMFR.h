@@ -74,7 +74,7 @@ typedef struct KVMFR
 {
   char              magic[8];
   uint32_t          version;
-  char              hostver[32];
+  char              guestver[32];
   KVMFRFeatureFlags features;
   //KVMFRRecords start here if there are any
 }

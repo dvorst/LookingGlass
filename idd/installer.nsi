@@ -153,9 +153,9 @@ SectionEnd
 !endif
 
 Section /o "" Section2
-  DetailPrint "Disabling the old Looking Glass host application..."
-  nsExec::Exec 'net.exe STOP "Looking Glass (host)"'
-  nsExec::Exec 'sc.exe config "Looking Glass (host)" start=disabled'
+  DetailPrint "Disabling the old Looking Glass guest application..."
+  nsExec::Exec 'net.exe STOP "Looking Glass (guest)"'
+  nsExec::Exec 'sc.exe config "Looking Glass (guest)" start=disabled'
 SectionEnd
 
 Section "!Indirect Display Driver (IDD)" Section1
@@ -237,11 +237,11 @@ Section "Uninstall" Section6
 SectionEnd
 
 Function customGUIInit
-  nsExec::Exec 'sc.exe query "Looking Glass (host)"'
+  nsExec::Exec 'sc.exe query "Looking Glass (guest)"'
   Pop $0 ; SC.exe error level
 
   ${If} $0 == 0 ; If error level is 0, service exists
-    SectionSetText  ${Section2} "Disable old host app"
+    SectionSetText  ${Section2} "Disable old guest app"
     SectionSetFlags ${Section2} ${SF_SELECTED}
   ${EndIf}
 FunctionEnd
@@ -249,7 +249,7 @@ FunctionEnd
 ;Description text for selection of install items
 LangString DESC_Section0 ${LANG_ENGLISH} "Install the IVSHMEM driver. This driver is needed for Looking Glass to function. This will replace the driver if it is already installed."
 LangString DESC_Section1 ${LANG_ENGLISH} "Install the Indirect Display Driver (IDD)"
-LangString DESC_Section2 ${LANG_ENGLISH} "Disables the old Looking Glass host application. You can re-enable the service if you want to use it again, or uninstall it later."
+LangString DESC_Section2 ${LANG_ENGLISH} "Disables the old Looking Glass guest application. You can re-enable the service if you want to use it again, or uninstall it later."
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
 !ifdef IVSHMEM

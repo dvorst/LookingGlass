@@ -29,7 +29,7 @@
 #include "CSettings.h"
 
 extern "C" {
-  #include "lgmp/host.h"
+  #include "lgmp/guest.h"
 }
 
 #include "common/KVMFR.h"
@@ -56,11 +56,11 @@ private:
 
   CIVSHMEM m_ivshmem;
 
-  PLGMPHost      m_lgmp       = nullptr;
+  PLGMPGuest      m_lgmp       = nullptr;
   WDFTIMER       m_lgmpTimer  = nullptr;
-  PLGMPHostQueue m_frameQueue = nullptr;
+  PLGMPGuestQueue m_frameQueue = nullptr;
 
-  PLGMPHostQueue m_pointerQueue = nullptr;
+  PLGMPGuestQueue m_pointerQueue = nullptr;
   PLGMPMemory    m_pointerMemory     [LGMP_Q_POINTER_LEN   ] = {};
   PLGMPMemory    m_pointerShapeMemory[POINTER_SHAPE_BUFFERS] = {};
   PLGMPMemory    m_pointerShape = nullptr;

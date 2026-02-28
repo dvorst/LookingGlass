@@ -25,8 +25,8 @@
 !include "Sections.nsh"
 
 ;Settings
-Name "Looking Glass (host)"
-OutFile "looking-glass-host-setup.exe"
+Name "Looking Glass (guest)"
+OutFile "looking-glass-guest-setup.exe"
 Unicode true
 RequestExecutionLevel admin
 ShowInstDetails "show"
@@ -35,9 +35,9 @@ ManifestDPIAware true
 
 !ifndef BUILD_32BIT
 Target AMD64-Unicode
-InstallDir "$PROGRAMFILES\Looking Glass (host)"
+InstallDir "$PROGRAMFILES\Looking Glass (guest)"
 !else
-InstallDir "$PROGRAMFILES64\Looking Glass (host)"
+InstallDir "$PROGRAMFILES64\Looking Glass (guest)"
 !endif
 
 !define MUI_ICON "icon.ico"
@@ -68,7 +68,7 @@ Function ShowHelpMessage
   !define line4 "   (Must be uppercase, the last option given and no quotes)$\r$\n$\r$\n"
   !define line5 "/startmenu - create start menu shortcut$\r$\n"
   !define line6 "/desktop - create desktop shortcut$\r$\n"
-  !define line7 "/noservice - do not create a service to auto start and elevate the host"
+  !define line7 "/noservice - do not create a service to auto start and elevate the guest"
   MessageBox MB_OK "${line1}${line2}${line3}${line4}${line5}${line6}${line7}"
   Abort
 FunctionEnd
@@ -130,12 +130,12 @@ FunctionEnd
 !macro StopLookingGlassService
   ;Attempt to stop existing LG service only if it exists
 
-  nsExec::Exec 'sc.exe query "Looking Glass (host)"'
+  nsExec::Exec 'sc.exe query "Looking Glass (guest)"'
   Pop $0 ; SC.exe error level
 
   ${If} $0 == 0 ; If error level is 0, service exists
-    DetailPrint "Stop service: Looking Glass (host)"
-    nsExec::ExecToLog 'net.exe STOP "Looking Glass (host)"'
+    DetailPrint "Stop service: Looking Glass (guest)"
+    nsExec::ExecToLog 'net.exe STOP "Looking Glass (guest)"'
   ${EndIf}
 
 !macroend
@@ -166,42 +166,42 @@ Section "-Install" Section1
   !insertmacro StopLookingGlassService
 
   SetOutPath $INSTDIR
-  File ..\..\looking-glass-host.exe
-  File /nonfatal ..\..\looking-glass-host.pdb
+  File ..\..\looking-glass-guest.exe
+  File /nonfatal ..\..\looking-glass-guest.pdb
   File LICENSE.txt
   WriteUninstaller $INSTDIR\uninstaller.exe
 
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
   IntFmt $0 "0x%08X" $0
-  WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (host)" \
+  WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (guest)" \
   "EstimatedSize" "$0"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (host)" \
-  "DisplayName" "Looking Glass (host)"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (host)" \
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (guest)" \
+  "DisplayName" "Looking Glass (guest)"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (guest)" \
   "UninstallString" "$\"$INSTDIR\uninstaller.exe$\""
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (host)" \
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (guest)" \
   "QuietUninstallString" "$\"$INSTDIR\uninstaller.exe$\" /S"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (host)" \
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (guest)" \
   "InstallLocation" "$INSTDIR"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (host)" \
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (guest)" \
   "Publisher" "Geoffrey McRae"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (host)" \
-  "DisplayIcon" "$\"$INSTDIR\looking-glass-host.exe$\""
-  WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (host)" \
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (guest)" \
+  "DisplayIcon" "$\"$INSTDIR\looking-glass-guest.exe$\""
+  WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (guest)" \
   "NoRepair" "1"
-  WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (host)" \
+  WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (guest)" \
   "NoModify" "1"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (host)" \
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (guest)" \
   "DisplayVersion" ${VERSION}
 
 SectionEnd
 
-Section "Looking Glass (host) Service" Section2
+Section "Looking Glass (guest) Service" Section2
 
   ${If} $option_noservice == 0
-    DetailPrint "Install service: Looking Glass (host)"
-    nsExec::Exec '"$INSTDIR\looking-glass-host.exe" UninstallService'
-    nsExec::ExecToLog '"$INSTDIR\looking-glass-host.exe" InstallService'
+    DetailPrint "Install service: Looking Glass (guest)"
+    nsExec::Exec '"$INSTDIR\looking-glass-guest.exe" UninstallService'
+    nsExec::ExecToLog '"$INSTDIR\looking-glass-guest.exe" InstallService'
   ${EndIf}
 
 SectionEnd
@@ -218,14 +218,14 @@ Section "-Hidden Start Menu" Section5
   SetShellVarContext all
 
   ${If} $option_startMenu == 1
-    CreateDirectory "$APPDATA\Looking Glass (host)"
-    CreateDirectory "$SMPROGRAMS\Looking Glass (host)"
-    CreateShortCut "$SMPROGRAMS\Looking Glass (host)\Looking Glass (host).lnk" $INSTDIR\looking-glass-host.exe
-    CreateShortCut "$SMPROGRAMS\Looking Glass (host)\Looking Glass Logs.lnk" "$APPDATA\Looking Glass (host)"
+    CreateDirectory "$APPDATA\Looking Glass (guest)"
+    CreateDirectory "$SMPROGRAMS\Looking Glass (guest)"
+    CreateShortCut "$SMPROGRAMS\Looking Glass (guest)\Looking Glass (guest).lnk" $INSTDIR\looking-glass-guest.exe
+    CreateShortCut "$SMPROGRAMS\Looking Glass (guest)\Looking Glass Logs.lnk" "$APPDATA\Looking Glass (guest)"
   ${EndIf}
 
   ${If} $option_desktop == 1
-    CreateShortCut "$DESKTOP\Looking Glass (host).lnk" $INSTDIR\looking-glass-host.exe
+    CreateShortCut "$DESKTOP\Looking Glass (guest).lnk" $INSTDIR\looking-glass-guest.exe
   ${EndIf}
 SectionEnd
 
@@ -234,15 +234,15 @@ Section "Uninstall" Section6
 
   !insertmacro StopLookingGlassService
 
-  DetailPrint "Uninstall service: Looking Glass (host)"
-  nsExec::ExecToLog '"$INSTDIR\looking-glass-host.exe" UninstallService'
+  DetailPrint "Uninstall service: Looking Glass (guest)"
+  nsExec::ExecToLog '"$INSTDIR\looking-glass-guest.exe" UninstallService'
 
-  DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (host)"
-  Delete "$SMPROGRAMS\Looking Glass (host).lnk"
-  Delete "$DESKTOP\Looking Glass (host).lnk"
+  DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Looking Glass (guest)"
+  Delete "$SMPROGRAMS\Looking Glass (guest).lnk"
+  Delete "$DESKTOP\Looking Glass (guest).lnk"
   Delete "$INSTDIR\uninstaller.exe"
-  Delete "$INSTDIR\looking-glass-host.exe"
-  Delete "$INSTDIR\looking-glass-host.pdb"
+  Delete "$INSTDIR\looking-glass-guest.exe"
+  Delete "$INSTDIR\looking-glass-guest.pdb"
   Delete "$INSTDIR\ivshmem.cat"
   Delete "$INSTDIR\ivshmem.inf"
   Delete "$INSTDIR\ivshmem.sys"
@@ -255,7 +255,7 @@ SectionEnd
 ;Description text for selection of install items
 LangString DESC_Section0 ${LANG_ENGLISH} "Install the IVSHMEM driver. This driver is needed for Looking Glass to function. This will replace the driver if it is already installed."
 LangString DESC_Section1 ${LANG_ENGLISH} "Install Files into $INSTDIR"
-LangString DESC_Section2 ${LANG_ENGLISH} "Install service to automatically start Looking Glass (host)."
+LangString DESC_Section2 ${LANG_ENGLISH} "Install service to automatically start Looking Glass (guest)."
 LangString DESC_Section3 ${LANG_ENGLISH} "Create desktop shortcut icon."
 LangString DESC_Section4 ${LANG_ENGLISH} "Create start menu shortcut."
 

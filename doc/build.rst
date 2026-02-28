@@ -33,7 +33,7 @@ Developers can clone the source code repo with ``git``.
 .. note::
 
    When using the latest bleeding-edge client version,
-   you *MUST* download and install the corresponding host application.
+   you *MUST* download and install the corresponding guest application.
 
 .. _build_client_section:
 
@@ -207,18 +207,18 @@ it directly from the build directory:
    If you disable this and need support for a crash, use ``gdb`` to obtain a
    backtrace manually.
 
-.. _host_building:
+.. _guest_building:
 
-Host
+Guest
 ----
 
-These instructions help you build the host yourself from the
+These instructions help you build the guest yourself from the
 :ref:`downloaded source code <download_source>`.
 
 .. warning::
-   :name: dont-build-the-host
+   :name: dont-build-the-guest
 
-   Building the host from source code is not recommended for most purposes,
+   Building the guest from source code is not recommended for most purposes,
    and should only be attempted by users who are prepared to handle issues
    on their own. Please download the pre-built binary installers from
    https://looking-glass.io/downloads for stability, and increased support.
@@ -227,14 +227,14 @@ These instructions help you build the host yourself from the
 
       The pre-built binaries also include NvFBC support built in, which is
       only available to current Nvidia SDK license holders, and cannot
-      be enabled when building the host without also having a license.
+      be enabled when building the guest without also having a license.
 
-   (`link <#dont-build-the-host>`_)
+   (`link <#dont-build-the-guest>`_)
 
-.. _host_win_on_win:
+.. _win_guest_on_win_host:
 
-For Windows on Windows
-~~~~~~~~~~~~~~~~~~~~~~
+For Windows guest on Windows host
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 1. Download and install msys2 x86_64 from
    `http://www.msys2.org/ <http://www.msys2.org/>`__ following the setup
@@ -255,46 +255,46 @@ For Windows on Windows
 
 .. code:: bash
 
-   mkdir host/build
-   cd host/build
+   mkdir guest/build
+   cd guest/build
    cmake -G "MSYS Makefiles" ..
    make
 
-.. _host_linux_on_linux:
+.. _linux_guest_on_linux_host:
 
-For Linux on Linux
-~~~~~~~~~~~~~~~~~~
+For Linux guest on Linux host
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Make a ``host/build`` directory, then run ``cmake``
+Make a ``guest/build`` directory, then run ``cmake``
 
 .. code:: bash
 
-   mkdir host/build
-   cd host/build
+   mkdir guest/build
+   cd guest/build
    cmake ..
    make
 
-.. _host_win_cross_on_linux:
+.. _win_guest_on_linux_host:
 
-For Windows cross compiling on Linux
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+For Windows guest on Linux host
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Like :ref:`host_linux_on_linux`, but using the mingw64 toolchain to
+Like :ref:`linux_guest_on_linux_host`, but using the mingw64 toolchain to
 cross-compile a Windows ``.exe`` file.
 
 .. code:: bash
 
-   mkdir host/build
-   cd host/build
+   mkdir guest/build
+   cd guest/build
    cmake -DCMAKE_TOOLCHAIN_FILE=../toolchain-mingw64.cmake ..
    make
 
-.. _host_build_installer:
+.. _guest_build_installer:
 
 Building the Windows installer
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-1. :ref:`Build <host_win_cross_on_linux>` the host on Linux.
+1. :ref:`Build <win_guest_on_linux_host>` the host on Linux.
 
 2. Install ``nsis``
 
@@ -306,14 +306,14 @@ Building the Windows installer
 
 .. code:: bash
 
-   cd host/build/platform/Windows
+   cd guest/build/platform/Windows
    makensis installer.nsi
 
-.. _host_questions:
+.. _guest_questions:
 
-This will build ``looking-glass-host-setup.exe`` under
-``host/build/platform/Windows/looking-glass-host-setup.exe``
+This will build ``looking-glass-guest-setup.exe`` under
+``guest/build/platform/Windows/looking-glass-guest-setup.exe``
 
 .. seealso::
 
-   :ref:`Installing the Host <host_install>`
+   :ref:`Installing the Guest <guest_install>`

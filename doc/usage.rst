@@ -26,7 +26,7 @@ Common options are listed below:
  ``-f shmFile``    use ``shmFile`` for IVSHMEM shared memory
  ``-F``            automatically enter full screen
  ``-s``            disable spice
- ``-S``            disable host screensaver
+ ``-S``            disable guest screensaver
 ================  ===========================================
 
 Options may be provided in short form when available, or long form.
@@ -183,7 +183,7 @@ applying CAS before FSR might have different results than the reverse. Users
 are encouraged to experiment with the order and parameters to achieve optimal
 results. The currently available filters include:
 
--  *Downscaler*: Filter for downscaling the host resolution. Can be used to undo
+-  *Downscaler*: Filter for downscaling the guest resolution. Can be used to undo
    poor upscaling on the VM to better utilize AMD FSR (see below). The filter
    has a pixel-size setting that is used to set the effective downscaling ratio,
    and a configurable interpolation algorithm.
@@ -449,26 +449,26 @@ All command line options
   | pipewire:recDevice |       | NULL  | The default record device to use   |
   +--------------------+-------+-------+------------------------------------+
 
-.. _host_usage:
+.. _guest_usage:
 
-Host usage
-----------
+Guest usage
+-----------
 
-By default the host application will simply work however there are some
-configurable options available. While the host application will accept command
-line arguments, it is more convenient to create a ``looking-glass-host.ini``
+By default the guest application will simply work however there are some
+configurable options available. While the guest application will accept command
+line arguments, it is more convenient to create a ``looking-glass-guest.ini``
 config file for persistent configuration changes.
 
-This file must be placed in the same directory as the Looking Glass host, by
-default ``C:\Program&nbsp;Files\Looking&nbsp;Glass&nbsp;(host)\``.
+This file must be placed in the same directory as the Looking Glass guest, by
+default ``C:\Program&nbsp;Files\Looking&nbsp;Glass&nbsp;(guest)\``.
 
-.. _host_capture:
+.. _guest_capture:
 
 Capture interface
 ~~~~~~~~~~~~~~~~~
 
 .. note::
-  Currently we only provide support for the Windows host application, Linux
+  Currently we only provide support for the Windows guest application, Linux
   options are not currently documented.
 
 Currently under windows there are three capture interfaces available for use,
@@ -496,7 +496,7 @@ Most people will not even notice this, but it needs to be said for those that
 do so that we do not get flooded with support requests for something we can not
 fix.
 
-.. _host_capture_d12:
+.. _guest_capture_d12:
 
 DirectX 12 DXGI Desktop Duplication
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -522,7 +522,7 @@ D12 Configuration Options
   you're having problems and have been told to do so by our support team. Note
   that you must have the DirectX SDK installed for this to work.
 
-* ``downsample`` - See :ref:`host_downsampling`
+* ``downsample`` - See :ref:`guest_downsampling`
 
 * ``HDR16to10`` - Converts HDR16/8bpp content to HDR10/4bpp to save bandwidth.
   Note that this incurs additional overheads in the guest and may decrease
@@ -533,7 +533,7 @@ D12 Configuration Options
   additional processing so may not yield a performance increase. Might be
   helpful if you're already bandwidth constrained. Default disabled.
 
-.. _host_capture_dxgi:
+.. _guest_capture_dxgi:
 
 DirectX 11 DXGI Desktop Duplication
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -586,9 +586,9 @@ DXGI Configuration Options
   additional processing so may not yield a performance increase. Might be
   helpful if you're already bandwidth constrained. Default enabled.
 
-* ``downsample`` - See :ref:`host_downsampling`
+* ``downsample`` - See :ref:`guest_downsampling`
 
-.. _host_capture_nvfbc:
+.. _guest_capture_nvfbc:
 
 
 NVIDIA Frame Buffer Capture
@@ -609,15 +609,15 @@ motion stutter issues that DXGI suffers from.
    migrating to D12 if at all possible.
 
 To enable its usage use the following configuration in the
-``looking-glass-host.ini`` file:
+``looking-glass-guest.ini`` file:
 
 .. code:: ini
 
   [app]
   capture=nvfbc
 
-If this feature is unavailable to you the host application will fail to start
-and the host log will contain an error stating that the feature is not
+If this feature is unavailable to you the guest application will fail to start
+and the guest log will contain an error stating that the feature is not
 available.
 
 NvFBC Configuration Options
@@ -639,19 +639,19 @@ NvFBC Configuration Options
 
 * ``noHDR`` - Force NvFBC to capture HDR content as SDR. Default is enabled.
 
-* ``downsample`` - See :ref:`host_downsampling`
+* ``downsample`` - See :ref:`guest_downsampling`
 
 
 This capture interface also looks for and reads the value of the system
 environment variable ``NVFBC_PRIV_DATA`` if it has been set, documentation on
 its usage however is unavailable (Google is your friend).
 
-.. _host_select_ivshmem:
+.. _guest_select_ivshmem:
 
 Selecting an IVSHMEM device
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 For those attaching multiple IVSHMEM devices to their Virtual Machines, you must
-configure the Looking Glass host to use the correct device. By default the first
+configure the Looking Glass guest to use the correct device. By default the first
 device is selected.
 
 The ``os:shmDevice`` option configures which device is used. These are ordered
@@ -675,19 +675,19 @@ PCI slot numbers are visible in Device Manager:
 1. Double-click any "IVSHMEM device" in Device Manager (``devmgmt.msc``)
 2. Find the slot number in the "Location:" field. (e.g. PCI slot 5)
 
-You can also find a listing of IVSHMEM devices in the ``looking-glass-host.txt``
+You can also find a listing of IVSHMEM devices in the ``looking-glass-guest.txt``
 log file, with slot numbers shown next to "device" (asterisk indicates currently
 selected device)::
 
    [I]     19989544      …      IVSHMEM 0  on bus 0x6, device 0x3, function 0x0
    [I]     19990438      …      IVSHMEM 1* on bus 0x6, device 0x5, function 0x0
 
-.. _host_downsampling:
+.. _guest_downsampling:
 
 Downsampling
 ~~~~~~~~~~~~
 
-The host application is able to downsample the captured frame before transfer
+The guest application is able to downsample the captured frame before transfer
 to the client application, this provides an opportunity to save some bandwidth
 on memory constrained systems. It also makes it possible to run the guest at a
 substantially higher resolution then your actual monitor for a super scaling

@@ -44,12 +44,12 @@ BEGIN
         BLOCK "040904E4"
         BEGIN
             VALUE "CompanyName",      "The Looking Glass Developers"
-            VALUE "FileDescription",  "Looking Glass (host)"
+            VALUE "FileDescription",  "Looking Glass (guest)"
             VALUE "FileVersion",      LG_VERSION_STR
-            VALUE "InternalName",     "looking-glass-host.exe"
+            VALUE "InternalName",     "looking-glass-guest.exe"
             VALUE "LegalCopyright",   COPYRIGHT_STR(LG_CURRENT_YEAR)
-            VALUE "OriginalFilename", "looking-glass-host.exe"
-            VALUE "ProductName",      "Looking Glass (host)"
+            VALUE "OriginalFilename", "looking-glass-guest.exe"
+            VALUE "ProductName",      "Looking Glass (guest)"
             VALUE "ProductVersion",   LG_VERSION_STR
         END
     END

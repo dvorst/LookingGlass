@@ -29,7 +29,7 @@ The clipboard is not working
 
    -  The `SPICE Guest Tools
       driver <https://www.spice-space.org/download.html>`_ must be installed
-      on the host OS to synchronize the clipboard.
+      on the guest OS to synchronize the clipboard.
       The download is labeled "spice-guest-tools".
 
       .. warning::

@@ -29,7 +29,7 @@ bool waylandActivationInit(void)
 {
   if (!wlWm.xdgActivation)
     DEBUG_WARN("xdg_activation_v1 not exported by compositor, will not be able "
-               "to request host focus on behalf of guest applications");
+               "to request guest focus on behalf of host applications");
   return true;
 }
 

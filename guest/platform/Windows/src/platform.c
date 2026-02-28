@@ -47,7 +47,7 @@
 
 #define ID_MENU_SHOW_LOG 3000
 #define ID_MENU_EXIT     3001
-#define LOG_NAME         "looking-glass-host"
+#define LOG_NAME         "looking-glass-guest"
 
 struct AppState
 {
@@ -115,7 +115,7 @@ static void RegisterTrayIcon(void)
     app.iconData.hWnd             = app.messageWnd;
     app.iconData.uFlags           = NIF_ICON | NIF_MESSAGE | NIF_TIP;
     app.iconData.uCallbackMessage = WM_TRAYICON;
-    strncpy(app.iconData.szTip, "Looking Glass (host)", sizeof(app.iconData.szTip));
+    strncpy(app.iconData.szTip, "Looking Glass (guest)", sizeof(app.iconData.szTip));
     app.iconData.hIcon            = LoadIcon(app.hInst, IDI_APPLICATION);
   }
   Shell_NotifyIcon(NIM_ADD, &app.iconData);
@@ -247,7 +247,7 @@ LRESULT CALLBACK DummyWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
           NULL
         );
 
-             if (clicked == ID_MENU_EXIT    ) app_quit(LG_HOST_EXIT_USER);
+             if (clicked == ID_MENU_EXIT    ) app_quit(LG_GUEST_EXIT_USER);
         else if (clicked == ID_MENU_SHOW_LOG)
         {
           const char * logFile = option_get_string("os", "logFile");
@@ -264,7 +264,7 @@ LRESULT CALLBACK DummyWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
       if (wParam == WTS_CONSOLE_DISCONNECT)
       {
         DEBUG_INFO("Console disconnected, shutting down");
-        app_quit(LG_HOST_EXIT_CAPTURE);
+        app_quit(LG_GUEST_EXIT_CAPTURE);
       }
       break;
 
@@ -325,7 +325,7 @@ static void populateSystemLogDirectory(void)
   if (GetEnvironmentVariableA("ProgramData", programData, sizeof(programData)) &&
       PathIsDirectoryA(programData))
   {
-    if (!PathCombineA(app.systemLogDir, programData, "Looking Glass (host)"))
+    if (!PathCombineA(app.systemLogDir, programData, "Looking Glass (guest)"))
       goto fail;
 
     if (!PathIsDirectoryA(app.systemLogDir) && !CreateDirectoryA(app.systemLogDir, NULL))
@@ -358,7 +358,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
   GetTempPathA(sizeof(app.systemTempDir), app.systemTempDir);
 
   if (HandleService(app.argc, app.argv))
-    return LG_HOST_EXIT_FAILED;
+    return LG_GUEST_EXIT_FAILED;
 
   /* this is a bit of a hack but without this --help will produce no output in a windows command prompt */
   if (!IsDebuggerPresent() && AttachConsole(ATTACH_PARENT_PROCESS))
@@ -433,7 +433,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
   if (!(class = RegisterClassEx(&wx)))
   {
     DEBUG_ERROR("Failed to register message window class");
-    result = LG_HOST_EXIT_FAILED;
+    result = LG_GUEST_EXIT_FAILED;
     goto finish;
   }
 
@@ -464,7 +464,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
   if (!lgCreateThread("appThread", appThread, NULL, &thread))
   {
     DEBUG_ERROR("Failed to create the main application thread");
-    result = LG_HOST_EXIT_FAILED;
+    result = LG_GUEST_EXIT_FAILED;
     goto finish;
   }
 
@@ -481,7 +481,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     else if (bRet < 0)
     {
       DEBUG_ERROR("Unknown error from GetMessage");
-      result = LG_HOST_EXIT_FAILED;
+      result = LG_GUEST_EXIT_FAILED;
       goto shutdown;
     }
 
@@ -498,7 +498,7 @@ shutdown:
   if (!lgJoinThread(thread, &result))
   {
     DEBUG_ERROR("Failed to join the main application thread");
-    result = LG_HOST_EXIT_FAILED;
+    result = LG_GUEST_EXIT_FAILED;
   }
 
 finish:
@@ -545,8 +545,8 @@ void boostPriority(void)
   {
     DEBUG_WARN("Failed to set realtime GPU priority.");
     DEBUG_INFO("This is not a failure, please do not report this as an issue.");
-    DEBUG_INFO("To fix this, install and run the Looking Glass host as a service.");
-    DEBUG_INFO("looking-glass-host.exe InstallService");
+    DEBUG_INFO("To fix this, install and run the Looking Glass guest as a service.");
+    DEBUG_INFO("looking-glass-guest.exe InstallService");
   }
 
   DWORD taskIndex = 0;

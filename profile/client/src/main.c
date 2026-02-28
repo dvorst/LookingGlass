@@ -124,7 +124,7 @@ static int run(void)
       udata->version != KVMFR_VERSION)
   {
     DEBUG_BREAK();
-    DEBUG_ERROR("The host application is not compatible with this client");
+    DEBUG_ERROR("The guest application is not compatible with this client");
     DEBUG_ERROR("Expected KVMFR version %d", KVMFR_VERSION);
     DEBUG_BREAK();
     return -1;

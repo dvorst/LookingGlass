@@ -65,7 +65,7 @@ jobs:
         cd module
         make
 
-  host-linux:
+  guest-linux:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v2
@@ -74,21 +74,21 @@ jobs:
     - name: Update apt
       run: |
         sudo apt-get update
-    - name: Install Linux host dependencies
+    - name: Install Linux guest dependencies
       run: |
         sudo apt-get install binutils-dev libglib2.0-dev libxcb-xfixes0-dev \
           libpipewire-0.3-dev libxcb-shm0-dev
-    - name: Configure Linux host
+    - name: Configure Linux guest
       run: |
-        mkdir host/build
-        cd host/build
+        mkdir guest/build
+        cd guest/build
         cmake ..
-    - name: Build Linux host
+    - name: Build Linux guest
       run: |
-        cd host/build
+        cd guest/build
         make -j$(nproc)
 
-  host-windows-cross:
+  guest-windows-cross:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v2
@@ -97,29 +97,29 @@ jobs:
     - name: Update apt
       run: |
         sudo apt-get update
-    - name: Install Windows host cross-compile dependencies
+    - name: Install Windows guest cross-compile dependencies
       run: |
         sudo apt-get install gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64 nsis
-    - name: Configure Windows host for cross-compile
+    - name: Configure Windows guest for cross-compile
       run: |
-        mkdir host/build
-        cd host/build
+        mkdir guest/build
+        cd guest/build
         cmake -DCMAKE_TOOLCHAIN_FILE=../toolchain-mingw64.cmake ..
-    - name: Cross-compile Windows host
+    - name: Cross-compile Windows guest
       run: |
-        cd host/build
+        cd guest/build
         make -j$(nproc)
-    - name: Build Windows host installer
+    - name: Build Windows guest installer
       run: |
-        cd host/build
+        cd guest/build
         makensis platform/Windows/installer.nsi
-    - name: Build Windows host installer with IVSHMEM drivers
+    - name: Build Windows guest installer with IVSHMEM drivers
       run: |
-        cd host/build
+        cd guest/build
         curl https://dl.quantum2.xyz/ivshmem.tar.gz | tar xz
         makensis -DIVSHMEM platform/Windows/installer.nsi
 
-  host-windows-native:
+  guest-windows-native:
     runs-on: windows-2025
     steps:
     - uses: actions/checkout@v2
@@ -147,18 +147,18 @@ jobs:
     - name: Test NSIS
       run: |
         makensis /VERSION
-    - name: Configure Windows host for native MinGW-w64
+    - name: Configure Windows guest for native MinGW-w64
       run: |
-        mkdir host\build
-        cd host\build
+        mkdir guest\build
+        cd guest\build
         cmake -G "MinGW Makefiles" ..
-    - name: Build Windows host on native MinGW-w64
+    - name: Build Windows guest on native MinGW-w64
       run: |
-        cd host\build
+        cd guest\build
         mingw32-make "-j$([Environment]::ProcessorCount)"
-    - name: Build Windows host installer
+    - name: Build Windows guest installer
       run: |
-        cd host\build
+        cd guest\build
         makensis -DBUILD_32BIT platform\Windows\installer.nsi
 
   idd:

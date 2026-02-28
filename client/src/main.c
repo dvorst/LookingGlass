@@ -616,7 +616,7 @@ int main_frameThread(void * unused)
     KVMFRFrame * frame = (KVMFRFrame *)msg.mem;
 
     // ignore any repeated frames, this happens when a new client connects to
-    // the same host application.
+    // the same guest application.
     if (frame->frameSerial == frameSerial && g_state.formatValid)
     {
       lgmpClientMessageDone(queue);
@@ -1145,9 +1145,9 @@ static bool tryRenderer(const int index, const LG_RendererParams lgrParams,
 static void reportBadVersion(void)
 {
   DEBUG_BREAK();
-  DEBUG_ERROR("The host application is not compatible with this client");
+  DEBUG_ERROR("The guest application is not compatible with this client");
   DEBUG_ERROR("This is not a Looking Glass error, do not report this");
-  DEBUG_ERROR("Please install the matching host application for this client");
+  DEBUG_ERROR("Please install the matching guest application for this client");
 }
 
 static MsgBoxHandle showSpiceInputHelp(void)
@@ -1430,7 +1430,7 @@ static int lg_run(void)
     return -1;
   }
 
-  /* this short timeout is to allow the LGMP host to update the timestamp before
+  /* this short timeout is to allow the LGMP guest to update the timestamp before
    * we start checking for a valid session */
   g_state.ds->wait(200);
 
@@ -1454,7 +1454,7 @@ restart:
   {
     if (initialSpiceEnable && microtime() > initialSpiceEnable)
     {
-      /* use the spice display until we get frames from the LG host application
+      /* use the spice display until we get frames from the LG guest application
        * it is safe to call this before connect as it will be delayed until
        * spiceReady is called */
       app_useSpiceDisplay(true);
@@ -1476,11 +1476,11 @@ restart:
           reportBadVersion();
           msgs[msgsCount++] = app_msgBox(
             "Incompatible LGMP Version",
-            "The host application is not compatible with this client.\n"
+            "The guest application is not compatible with this client.\n"
             "Please download and install the matching version."
           );
 
-          DEBUG_INFO("Waiting for you to upgrade the host application");
+          DEBUG_INFO("Waiting for you to upgrade the guest application");
         }
 
         g_state.ds->wait(1000);
@@ -1493,8 +1493,8 @@ restart:
         if (waitCount++ == 0)
         {
           DEBUG_BREAK();
-          DEBUG_INFO("The host application seems to not be running");
-          DEBUG_INFO("Waiting for the host application to start...");
+          DEBUG_INFO("The guest application seems to not be running");
+          DEBUG_INFO("Waiting for the guest application to start...");
         }
 
         if (waitCount == 30)
@@ -1503,12 +1503,12 @@ restart:
           if (!g_params.disableWaitingMessage) 
           {
             msgs[msgsCount++] = app_msgBox(
-                "Host Application Not Running",
-                "It seems the host application is not running or your\n"
+                "Guest Application Not Running",
+                "It seems the guest application is not running or your\n"
                 "virtual machine is still starting up\n"
                 "\n"
                 "If the the VM is running and booted please check the\n"
-                "host application log for errors. You can find the\n"
+                "guest application log for errors. You can find the\n"
                 "log through the shortcut in your start menu\n"
                 "\n"
                 "Continuing to wait...");
@@ -1516,7 +1516,7 @@ restart:
             msgs[msgsCount++] = showSpiceInputHelp();
           }
 
-          DEBUG_INFO("Check the host log in your guest at %%ProgramData%%\\Looking Glass (host)\\looking-glass-host.txt");
+          DEBUG_INFO("Check the log in your guest at %%ProgramData%%\\Looking Glass (guest)\\looking-glass-guest.txt");
           DEBUG_INFO("Continuing to wait...");
         }
 
@@ -1551,19 +1551,19 @@ restart:
       {
         msgs[msgsCount++] = app_msgBox(
           "Incompatible KVMFR Version",
-          "The host application is not compatible with this client.\n"
+          "The guest application is not compatible with this client.\n"
           "Please download and install the matching version.\n"
           "\n"
           "Client Version: %s\n"
-          "Host Version: %s",
+          "Guest Version: %s",
           BUILD_VERSION,
-          udata->version >= 2 ? udata->hostver : NULL
+          udata->version >= 2 ? udata->guestver : NULL
         );
 
         DEBUG_ERROR("Expected KVMFR version %d, got %d", KVMFR_VERSION, udata->version);
         DEBUG_ERROR("Client version: %s", BUILD_VERSION);
         if (udata->version >= 2)
-          DEBUG_ERROR("  Host version: %s", udata->hostver);
+          DEBUG_ERROR("  Guest version: %s", udata->guestver);
       }
       else
         DEBUG_ERROR("Invalid KVMFR magic");
@@ -1572,7 +1572,7 @@ restart:
 
       msgs[msgsCount++] = showSpiceInputHelp();
 
-      DEBUG_INFO("Waiting for you to upgrade the host application");
+      DEBUG_INFO("Waiting for you to upgrade the guest application");
 
       alertsDone = true;
       if(g_state.state == APP_STATE_RUNNING)
@@ -1595,7 +1595,7 @@ restart:
       app_msgBoxClose(msgs[i]);
 
   DEBUG_INFO("Guest Information:");
-  DEBUG_INFO("Version  : %s", udata->hostver);
+  DEBUG_INFO("Version  : %s", udata->guestver);
 
   /* parse the kvmfr records from the userdata */
   udataSize -= sizeof(*udata);
@@ -1675,7 +1675,7 @@ restart:
           DEBUG_WARN(
               "Your guest is unaware of the acceleration features your CPU has");
           DEBUG_WARN(
-              "Please be sure to set your CPU type to `host-passthrough` in"
+              "Please be sure to set your CPU type to `guest-passthrough` in"
               " your VM configuration");
           DEBUG_BREAK();
         }
@@ -1739,7 +1739,7 @@ restart:
   if (g_state.state == APP_STATE_RUNNING)
   {
     DEBUG_INFO("Starting session");
-    g_state.lgHostConnected = true;
+    g_state.lgGuestConnected = true;
   }
 
   g_state.kvmfrFeatures = udata->features;
@@ -1755,8 +1755,8 @@ restart:
   {
     if (unlikely(!lgmpClientSessionValid(g_state.lgmp)))
     {
-      g_state.lgHostConnected = false;
-      DEBUG_INFO("Waiting for the host to restart...");
+      g_state.lgGuestConnected = false;
+      DEBUG_INFO("Waiting for the guest to restart...");
       g_state.state = APP_STATE_RESTART;
       break;
     }
